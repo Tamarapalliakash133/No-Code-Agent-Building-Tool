@@ -1,0 +1,127 @@
+@import "@xyflow/react/dist/style.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas-bg: #0B0F19;
+  --canvas-dots: #1E293B;
+  --node-bg: rgba(17, 24, 39, 0.96);
+  --node-border: rgba(51, 65, 85, 0.85);
+  --node-header-border: rgba(30, 41, 59, 0.9);
+  --node-text: #F8FAFC;
+  --node-muted: #94A3B8;
+  --node-elevated: rgba(15, 23, 42, 0.75);
+  --node-badge-bg: #1E293B;
+  --node-badge-text: #CBD5E1;
+  --sidebar-bg: rgba(15, 23, 42, 0.95);
+  --sidebar-border: #1E293B;
+  --sidebar-card-bg: rgba(2, 6, 23, 0.65);
+  --sidebar-card-hover: rgba(30, 41, 59, 0.8);
+  --navbar-bg: rgba(15, 23, 42, 0.92);
+  --console-bg: rgba(15, 23, 42, 0.96);
+  --console-sub-bg: rgba(2, 6, 23, 0.45);
+  --input-bg: rgba(2, 6, 23, 0.85);
+  --controls-bg: #131C2E;
+  --controls-border: #1E293B;
+  --controls-fill: #94A3B8;
+  --controls-hover-bg: #1E293B;
+  --controls-hover-fill: #FFFFFF;
+  --minimap-mask: rgba(11, 15, 25, 0.7);
+  --edge-stroke: #475569;
+  --scrollbar-track: #0B0F19;
+  --scrollbar-thumb: #1E293B;
+  --scrollbar-thumb-hover: #334155;
+}
+
+html.light {
+  --canvas-bg: #F1F5F9;
+  --canvas-dots: #CBD5E1;
+  --node-bg: rgba(255, 255, 255, 0.98);
+  --node-border: #CBD5E1;
+  --node-header-border: #E2E8F0;
+  --node-text: #0F172A;
+  --node-muted: #64748B;
+  --node-elevated: #F8FAFC;
+  --node-badge-bg: #E2E8F0;
+  --node-badge-text: #334155;
+  --sidebar-bg: rgba(255, 255, 255, 0.97);
+  --sidebar-border: #E2E8F0;
+  --sidebar-card-bg: #F8FAFC;
+  --sidebar-card-hover: #EFF6FF;
+  --navbar-bg: rgba(255, 255, 255, 0.96);
+  --console-bg: rgba(255, 255, 255, 0.97);
+  --console-sub-bg: #F8FAFC;
+  --input-bg: #FFFFFF;
+  --controls-bg: #FFFFFF;
+  --controls-border: #CBD5E1;
+  --controls-fill: #475569;
+  --controls-hover-bg: #F1F5F9;
+  --controls-hover-fill: #0F172A;
+  --minimap-mask: rgba(241, 245, 249, 0.7);
+  --edge-stroke: #94A3B8;
+  --scrollbar-track: #F1F5F9;
+  --scrollbar-thumb: #CBD5E1;
+  --scrollbar-thumb-hover: #94A3B8;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: var(--canvas-bg);
+    color: var(--node-text);
+  }
+  code, pre {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* React Flow Canvas custom styling */
+.react-flow__background {
+  background-color: var(--canvas-bg) !important;
+}
+.react-flow__edge-path {
+  stroke: var(--edge-stroke) !important;
+  stroke-width: 2 !important;
+  transition: stroke 0.2s, stroke-width 0.2s;
+}
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #3B82F6 !important;
+  stroke-width: 3 !important;
+}
+.react-flow__handle {
+  border-radius: 50%;
+}
+.react-flow__controls {
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.25) !important;
+  border: 1px solid var(--controls-border) !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  background: var(--controls-bg) !important;
+}
+.react-flow__controls-button {
+  background: var(--controls-bg) !important;
+  border-bottom: 1px solid var(--controls-border) !important;
+  fill: var(--controls-fill) !important;
+}
+.react-flow__controls-button:hover {
+  background: var(--controls-hover-bg) !important;
+  fill: var(--controls-hover-fill) !important;
+}
