@@ -1,4 +1,6 @@
-const API_BASE = 'http://127.0.0.1:8000/api';
+import API_URL from '../config/api';
+
+const API_BASE = `${API_URL}/api`;
 
 export async function fetchWorkflows() {
   const res = await fetch(`${API_BASE}/workflows`);
