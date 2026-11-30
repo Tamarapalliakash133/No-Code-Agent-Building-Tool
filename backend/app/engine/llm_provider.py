@@ -37,12 +37,12 @@ class LLMProvider:
         low_model = (model_name or "").lower()
 
         if self.gemini_key and "gemini" in low_model:
-            res = await self._call_gemini(system_prompt, user_input, context_history, tools_enabled, temperature)
+            res = await self._call_gemini(model_name, system_prompt, user_input, context_history, tools_enabled, temperature)
             if res:
                 return res
 
         if self.openai_key and ("gpt" in low_model or low_model.startswith("o3") or low_model.startswith("o1")):
-            res = await self._call_openai(system_prompt, user_input, context_history, tools_enabled, temperature)
+            res = await self._call_openai(model_name, system_prompt, user_input, context_history, tools_enabled, temperature)
             if res:
                 return res
 
@@ -61,8 +61,9 @@ class LLMProvider:
             agent_name, role, system_prompt, user_input, context_history, tools_enabled
         )
 
-    async def _call_gemini(self, system_prompt: str, user_input: str, history: list, tools: list, temp: float):
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={self.gemini_key}"
+    async def _call_gemini(self, model_name: str, system_prompt: str, user_input: str, history: list, tools: list, temp: float):
+        target_model = model_name if "gemini" in (model_name or "") else "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={self.gemini_key}"
         messages = []
         if system_prompt:
             messages.append({"role": "user", "parts": [{"text": f"System Directive: {system_prompt}"}]})
@@ -72,13 +73,13 @@ class LLMProvider:
         messages.append({"role": "user", "parts": [{"text": user_input}]})
 
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
+            async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.post(url, json={"contents": messages, "generationConfig": {"temperature": temp}})
                 if resp.status_code == 200:
                     data = resp.json()
                     text = data["candidates"][0]["content"]["parts"][0]["text"]
                     return {
-                        "thoughts": "Processed multi-agent input via Gemini API.",
+                        "thoughts": f"Processed multi-agent input via Gemini API ({target_model}).",
                         "tool_calls": [],
                         "content": text,
                         "usage": {"tokens": 250}
@@ -87,7 +88,7 @@ class LLMProvider:
             pass
         return None
 
-    async def _call_openai(self, system_prompt: str, user_input: str, history: list, tools: list, temp: float):
+    async def _call_openai(self, model_name: str, system_prompt: str, user_input: str, history: list, tools: list, temp: float):
         url = "https://api.openai.com/v1/chat/completions"
         headers = {"Authorization": f"Bearer {self.openai_key}", "Content-Type": "application/json"}
         messages = [{"role": "system", "content": system_prompt}]
@@ -96,8 +97,8 @@ class LLMProvider:
         messages.append({"role": "user", "content": user_input})
 
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                resp = await client.post(url, headers=headers, json={"model": "gpt-4o-mini", "messages": messages, "temperature": temp})
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                resp = await client.post(url, headers=headers, json={"model": model_name or "gpt-4o-mini", "messages": messages, "temperature": temp})
                 if resp.status_code == 200:
                     data = resp.json()
                     return {

@@ -56,7 +56,10 @@ import {
   Zap,
   Filter,
   Lock,
-  Activity
+  Activity,
+  HelpCircle,
+  ListOrdered,
+  BookOpen
 } from 'lucide-react';
 
 const COMPONENT_GROUPS = [
@@ -73,6 +76,17 @@ const COMPONENT_GROUPS = [
         borderColor: 'border-sky-500/30',
         description: 'Standalone LLM reasoning engine. Wire with Prompt & Tools to build a custom agent.',
         preset: { name: 'LLM Reasoning Engine', model: 'gemini-2.5-flash', temperature: 0.7, max_tokens: 4096, purpose: 'chat' }
+      },
+      {
+        type: 'question',
+        label: 'Ask LLM Question',
+        category: 'Question',
+        icon: HelpCircle,
+        color: 'text-blue-500 dark:text-blue-400',
+        bgColor: 'bg-blue-500/15',
+        borderColor: 'border-blue-500/30',
+        description: 'Write a specific question or query to ask a downstream LLM Core.',
+        preset: { name: 'Ask LLM Question', question: 'Analyze the provided context and answer clearly.' }
       },
       {
         type: 'prompt',
@@ -117,6 +131,66 @@ const COMPONENT_GROUPS = [
         borderColor: 'border-slate-500/30',
         description: 'Connects and transforms data between atomic nodes in a pipeline.',
         preset: { label: 'Chain Link', transform: 'pass-through' }
+      }
+    ]
+  },
+  {
+    group: 'Output Parsers',
+    items: [
+      {
+        type: 'output_parser',
+        label: 'JSON Output Parser',
+        category: 'JSON',
+        icon: FileJson,
+        color: 'text-teal-500 dark:text-teal-400',
+        bgColor: 'bg-teal-500/15',
+        borderColor: 'border-teal-500/30',
+        description: 'Extracts and parses valid JSON objects from raw LLM responses.',
+        preset: { name: 'JSON Output Parser', parser_type: 'json', schema_or_pattern: '' }
+      },
+      {
+        type: 'output_parser',
+        label: 'List / Array Parser',
+        category: 'List',
+        icon: ListOrdered,
+        color: 'text-teal-500 dark:text-teal-400',
+        bgColor: 'bg-teal-500/15',
+        borderColor: 'border-teal-500/30',
+        description: 'Parses bulleted or numbered LLM output into a clean JSON list.',
+        preset: { name: 'List / Array Parser', parser_type: 'list', schema_or_pattern: '' }
+      },
+      {
+        type: 'output_parser',
+        label: 'Code / Markdown Extractor',
+        category: 'Code',
+        icon: FileCode,
+        color: 'text-teal-500 dark:text-teal-400',
+        bgColor: 'bg-teal-500/15',
+        borderColor: 'border-teal-500/30',
+        description: 'Extracts fenced code blocks or markdown sections from LLM output.',
+        preset: { name: 'Code Block Extractor', parser_type: 'markdown', schema_or_pattern: '' }
+      },
+      {
+        type: 'output_parser',
+        label: 'Regex Output Parser',
+        category: 'Regex',
+        icon: Filter,
+        color: 'text-teal-500 dark:text-teal-400',
+        bgColor: 'bg-teal-500/15',
+        borderColor: 'border-teal-500/30',
+        description: 'Extracts matching patterns from LLM text using regular expressions.',
+        preset: { name: 'Regex Output Parser', parser_type: 'regex', schema_or_pattern: '(\\d+)' }
+      },
+      {
+        type: 'output_parser',
+        label: 'Structured Schema Parser',
+        category: 'Schema',
+        icon: Braces,
+        color: 'text-teal-500 dark:text-teal-400',
+        bgColor: 'bg-teal-500/15',
+        borderColor: 'border-teal-500/30',
+        description: 'Maps LLM response into a structured key-value schema.',
+        preset: { name: 'Structured Schema Parser', parser_type: 'schema', schema_or_pattern: 'summary, key_points, confidence' }
       }
     ]
   },
@@ -1060,6 +1134,130 @@ const COMPONENT_GROUPS = [
         preset: { label: 'Structured JSON Output' }
       }
     ]
+  },
+  {
+    group: 'Logic & Control Flow',
+    items: [
+      {
+        type: 'condition',
+        label: 'If / Else Branch',
+        category: 'Condition',
+        icon: GitFork,
+        color: 'text-yellow-500 dark:text-yellow-400',
+        bgColor: 'bg-yellow-500/15',
+        borderColor: 'border-yellow-500/30',
+        description: 'Branches flow based on a condition — TRUE or FALSE output handles.',
+        preset: { name: 'If / Else Branch', condition: 'value == true' }
+      },
+      {
+        type: 'delay',
+        label: 'Delay / Wait',
+        category: 'Timer',
+        icon: Clock,
+        color: 'text-orange-500 dark:text-orange-400',
+        bgColor: 'bg-orange-500/15',
+        borderColor: 'border-orange-500/30',
+        description: 'Pauses execution for a specified duration before continuing.',
+        preset: { name: 'Delay / Wait', delay: 2, unit: 'seconds' }
+      },
+      {
+        type: 'note',
+        label: 'Sticky Note',
+        category: 'Note',
+        icon: PenTool,
+        color: 'text-lime-600 dark:text-lime-400',
+        bgColor: 'bg-lime-500/15',
+        borderColor: 'border-lime-500/30',
+        description: 'Visual annotation or comment on the canvas — no ports.',
+        preset: { text: 'Write your note here…' }
+      }
+    ]
+  },
+  {
+    group: 'Triggers & Events',
+    items: [
+      {
+        type: 'webhook',
+        label: 'Webhook Trigger',
+        category: 'Webhook',
+        icon: Webhook,
+        color: 'text-emerald-500 dark:text-emerald-400',
+        bgColor: 'bg-emerald-500/15',
+        borderColor: 'border-emerald-500/30',
+        description: 'Starts workflow when an HTTP POST request arrives at the webhook URL.',
+        preset: { name: 'Webhook Trigger', path: 'my-workflow', method: 'POST', auth: 'Bearer Token' }
+      }
+    ]
+  },
+  {
+    group: 'Communication',
+    items: [
+      {
+        type: 'email',
+        label: 'Send Email',
+        category: 'Email',
+        icon: Mail,
+        color: 'text-sky-500 dark:text-sky-400',
+        bgColor: 'bg-sky-500/15',
+        borderColor: 'border-sky-500/30',
+        description: 'Sends an email via SMTP, SendGrid, or Mailgun with dynamic content.',
+        preset: { name: 'Send Email', to: 'recipient@example.com', subject: 'AI Agent Report', provider: 'SMTP' }
+      }
+    ]
+  },
+  {
+    group: 'Data & Knowledge',
+    items: [
+      {
+        type: 'data_store',
+        label: 'Key-Value Data Store',
+        category: 'Data Store',
+        icon: Database,
+        color: 'text-violet-500 dark:text-violet-400',
+        bgColor: 'bg-violet-500/15',
+        borderColor: 'border-violet-500/30',
+        description: 'Read or write named variables that persist across nodes in the workflow.',
+        preset: { name: 'Data Store', key: 'my_variable', mode: 'write', value: '' }
+      },
+      {
+        type: 'knowledge_base',
+        label: 'Knowledge Base (RAG)',
+        category: 'RAG',
+        icon: BookOpen,
+        color: 'text-amber-500 dark:text-amber-400',
+        bgColor: 'bg-amber-500/15',
+        borderColor: 'border-amber-500/30',
+        description: 'Semantic vector store for RAG — retrieves relevant context for LLM queries.',
+        preset: { name: 'Knowledge Base', backend: 'Chroma DB', top_k: 5, doc_count: 0 }
+      },
+      {
+        type: 'document_qa',
+        label: 'Document Q&A',
+        category: 'Doc QA',
+        icon: FileText,
+        color: 'text-teal-500 dark:text-teal-400',
+        bgColor: 'bg-teal-500/15',
+        borderColor: 'border-teal-500/30',
+        description: 'Answer questions from PDF, TXT, or DOCX files using embedding search.',
+        preset: { name: 'Document Q&A', filename: '', format: 'PDF', mode: 'Embedding Search' }
+      }
+    ]
+  },
+  {
+    group: 'Language & NLP',
+    items: [
+      {
+        type: 'translation',
+        label: 'Language Translator',
+        category: 'Translation',
+        icon: Globe,
+        color: 'text-pink-500 dark:text-pink-400',
+        bgColor: 'bg-pink-500/15',
+        borderColor: 'border-pink-500/30',
+        description: 'Translates text between languages using an LLM or translation API.',
+        preset: { name: 'Language Translator', source_lang: 'Auto', target_lang: 'Spanish' }
+      }
+    ]
   }
 ];
 
@@ -1097,33 +1295,36 @@ export default function Sidebar() {
   return (
     <aside
       style={{ background: 'var(--sidebar-bg)', borderColor: 'var(--sidebar-border)' }}
-      className="w-72 border-r flex flex-col h-full select-none z-10 transition-colors duration-200"
+      className="w-[264px] border-r flex flex-col h-full select-none z-10 transition-colors duration-150"
     >
       {/* Header + Search Bar */}
-      <div style={{ borderColor: 'var(--sidebar-border)' }} className="p-3.5 border-b space-y-2.5">
+      <div style={{ borderColor: 'var(--sidebar-border)' }} className="p-3 border-b space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Component Palette
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            Components
           </h2>
-          <span className="text-[10px] font-semibold bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 px-1.5 py-0.5 rounded border border-indigo-500/25">
-            {totalCount} Nodes
+          <span
+            style={{ background: 'var(--node-badge-bg)', color: 'var(--node-badge-text)' }}
+            className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+          >
+            {totalCount}
           </span>
         </div>
 
         {/* Search Input */}
         <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search LLM, prompt, scraper, memory..."
+            placeholder="Search components..."
             style={{
               background: 'var(--input-bg)',
               borderColor: 'var(--sidebar-border)',
               color: 'var(--node-text)'
             }}
-            className="w-full border focus:border-indigo-500 rounded-lg pl-8 pr-7 py-1.5 text-xs placeholder-slate-400 outline-none transition"
+            className="w-full border focus:border-indigo-500 rounded-md pl-8 pr-7 py-1.5 text-xs placeholder-slate-400 outline-none transition"
           />
           {searchQuery && (
             <button
@@ -1131,14 +1332,14 @@ export default function Sidebar() {
               className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
               title="Clear search"
             >
-              <X size={13} />
+              <X size={12} />
             </button>
           )}
         </div>
       </div>
 
       {/* Categorized Draggable Components */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+      <div className="flex-1 overflow-y-auto px-2 py-2.5 space-y-3">
         {filteredGroups.length === 0 ? (
           <div className="text-center py-8 text-xs text-slate-500">
             No components matching "{searchQuery}"
@@ -1147,21 +1348,21 @@ export default function Sidebar() {
           filteredGroups.map((grp) => {
             const isCollapsed = !q && !!collapsedGroups[grp.group];
             return (
-              <div key={grp.group} className="space-y-1.5">
+              <div key={grp.group} className="space-y-1">
                 <button
                   type="button"
                   onClick={() => toggleGroup(grp.group)}
-                  className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 px-1 py-0.5 transition"
+                  className="w-full flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200 px-1.5 py-1 transition"
                 >
                   <span className="flex items-center gap-1 truncate">
-                    {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                    {isCollapsed ? <ChevronRight size={11} /> : <ChevronDown size={11} />}
                     <span className="truncate">{grp.group}</span>
                   </span>
-                  <span className="text-slate-400 dark:text-slate-600 shrink-0">{grp.items.length}</span>
+                  <span className="text-[10px] opacity-60 shrink-0">{grp.items.length}</span>
                 </button>
 
                 {!isCollapsed && (
-                  <div className="space-y-1.5">
+                  <div className="space-y-0.5">
                     {grp.items.map((node, idx) => {
                       const Icon = node.icon;
                       return (
@@ -1169,31 +1370,25 @@ export default function Sidebar() {
                           key={`${node.type}-${node.label}-${idx}`}
                           draggable
                           onDragStart={(e) => onDragStart(e, node)}
-                          style={{
-                            background: 'var(--sidebar-card-bg)',
-                            borderColor: 'var(--sidebar-border)'
-                          }}
-                          className="group p-2 rounded-xl border hover:border-indigo-500/40 cursor-grab active:cursor-grabbing transition-all duration-150 shadow-sm"
+                          title={node.description}
+                          className="group px-2 py-1.5 rounded-lg border border-transparent hover:border-[var(--sidebar-border)] hover:bg-[var(--sidebar-card-hover)] cursor-grab active:cursor-grabbing transition-colors duration-100"
                         >
                           <div className="flex items-center space-x-2.5">
-                            <div className={`p-1.5 rounded-lg ${node.bgColor} ${node.color} border ${node.borderColor} shrink-0`}>
-                              <Icon size={15} />
+                            <div className={`p-1.5 rounded-md ${node.bgColor} ${node.color} shrink-0`}>
+                              <Icon size={14} />
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-1">
                                 <h4
                                   style={{ color: 'var(--node-text)' }}
-                                  className="text-xs font-bold group-hover:text-indigo-500 dark:group-hover:text-blue-400 transition truncate"
+                                  className="text-xs font-medium group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition truncate"
                                 >
                                   {node.label}
                                 </h4>
-                                <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">
-                                  {node.category}
-                                </span>
                               </div>
                               <p
                                 style={{ color: 'var(--node-muted)' }}
-                                className="text-[10px] line-clamp-1 mt-0.5"
+                                className="text-[10px] line-clamp-1"
                               >
                                 {node.description}
                               </p>
@@ -1213,14 +1408,11 @@ export default function Sidebar() {
       {/* Helper Footer */}
       <div
         style={{ background: 'var(--console-sub-bg)', borderColor: 'var(--sidebar-border)' }}
-        className="p-3 border-t text-slate-500 dark:text-slate-400"
+        className="px-3 py-2 border-t text-slate-500 dark:text-zinc-400"
       >
-        <div className="flex items-start space-x-2">
-          <Info size={13} className="text-indigo-500 dark:text-indigo-400 mt-0.5 shrink-0" />
-          <p className="text-[10px] leading-relaxed">
-            Wire atomic blocks (Prompt + LLM Core + Tool) or drag pre-built Agents. Double-click any node to configure.
-          </p>
-        </div>
+        <p className="text-[10px] leading-snug">
+          Drag components to canvas. Click <span className="font-semibold">Edit</span> or 2× click a node to configure.
+        </p>
       </div>
     </aside>
   );

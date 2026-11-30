@@ -1,12 +1,12 @@
 import React from 'react';
-import { 
-  Play, 
-  Square, 
-  Save, 
-  LayoutTemplate, 
-  Trash2, 
-  Key, 
-  Network,
+import {
+  Play,
+  Square,
+  Save,
+  LayoutTemplate,
+  Trash2,
+  Key,
+  Workflow,
   Download,
   Upload,
   Sun,
@@ -30,149 +30,121 @@ export default function Navbar({
   const { theme, toggle } = useTheme();
   const isLight = theme === 'light';
 
+  const btnSecondary = isLight
+    ? 'text-slate-700 hover:text-slate-950 bg-white hover:bg-slate-50 border-slate-200'
+    : 'text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border-zinc-800';
+
+  const iconBtn = isLight
+    ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+    : 'text-zinc-400 hover:text-white hover:bg-zinc-800';
+
   return (
     <header
       style={{ background: 'var(--navbar-bg)', borderColor: 'var(--sidebar-border)' }}
-      className="h-16 border-b backdrop-blur-md px-6 flex items-center justify-between z-20 transition-colors duration-200"
+      className="h-[52px] border-b px-4 flex items-center justify-between z-20 transition-colors duration-150"
     >
-      {/* Brand & Workflow Title */}
-      <div className="flex items-center space-x-6">
-        <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <Network className="text-white" size={20} />
+      {/* Left: Brand & Editable Workflow Name */}
+      <div className="flex items-center space-x-3.5 min-w-0">
+        <div className="flex items-center space-x-2 shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center shadow-sm">
+            <Workflow className="text-white" size={15} />
           </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className={`font-extrabold text-base tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>AgentFlow</span>
-              <span className="text-[10px] font-semibold bg-indigo-500/20 text-indigo-500 dark:text-indigo-400 px-1.5 py-0.5 rounded border border-indigo-500/30">
-                Studio
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">Visual Multi-Agent Engine</p>
-          </div>
+          <span className={`font-bold text-sm tracking-tight ${isLight ? 'text-slate-900' : 'text-zinc-100'}`}>
+            AgentFlow
+          </span>
         </div>
 
-        <div className={`h-6 w-px ${isLight ? 'bg-slate-200' : 'bg-slate-800'}`} />
+        <span className={`text-sm select-none ${isLight ? 'text-slate-300' : 'text-zinc-700'}`}>/</span>
 
-        {/* Workflow Title Input */}
-        <div className="flex items-center">
-          <input
-            type="text"
-            value={workflowName}
-            onChange={(e) => setWorkflowName(e.target.value)}
-            className={`bg-transparent text-sm font-semibold px-2.5 py-1 rounded-lg border border-transparent focus:border-indigo-500 transition-all outline-none ${
-              isLight
-                ? 'text-slate-900 hover:bg-slate-100 focus:bg-white hover:border-slate-300'
-                : 'text-white hover:bg-slate-800/60 focus:bg-slate-800 hover:border-slate-700'
-            }`}
-            placeholder="Untitled Multi-Agent System"
-          />
-        </div>
+        <input
+          type="text"
+          value={workflowName}
+          onChange={(e) => setWorkflowName(e.target.value)}
+          className={`bg-transparent text-xs font-medium px-2 py-1 rounded-md border border-transparent focus:border-indigo-500 transition-colors outline-none w-64 truncate ${
+            isLight
+              ? 'text-slate-700 hover:bg-slate-100 focus:bg-white'
+              : 'text-zinc-200 hover:bg-zinc-900 focus:bg-zinc-900'
+          }`}
+          placeholder="Untitled Workflow"
+        />
       </div>
 
-      {/* Action Controls */}
-      <div className="flex items-center space-x-2.5">
-        {/* Theme Toggle */}
-        <button
-          onClick={toggle}
-          title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-          className={`p-2 rounded-lg border transition shadow-sm ${
-            isLight
-              ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700 hover:text-slate-900'
-              : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700/80 text-slate-300 hover:text-white'
-          }`}
-        >
-          {isLight ? <Moon size={16} className="text-indigo-600" /> : <Sun size={16} className="text-amber-400" />}
-        </button>
-
-        {/* Templates */}
+      {/* Right: Clean Studio Toolbar */}
+      <div className="flex items-center space-x-2 shrink-0">
         <button
           onClick={onOpenTemplates}
-          className={`flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition shadow-sm ${
-            isLight
-              ? 'text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border-slate-300'
-              : 'text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 border-slate-700/80'
-          }`}
+          className={`flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition ${btnSecondary}`}
         >
-          <LayoutTemplate size={14} className="text-indigo-500 dark:text-indigo-400" />
+          <LayoutTemplate size={13} className="text-indigo-500" />
           <span>Templates</span>
         </button>
 
-        {/* API Keys */}
         <button
           onClick={onOpenApiKeys}
-          className={`flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition shadow-sm ${
-            isLight
-              ? 'text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border-slate-300'
-              : 'text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 border-slate-700/80'
-          }`}
+          className={`flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition ${btnSecondary}`}
         >
-          <Key size={14} className="text-amber-500 dark:text-amber-400" />
+          <Key size={13} className="text-amber-500" />
           <span>API Keys</span>
         </button>
 
-        {/* Export / Import */}
-        <div className={`flex items-center space-x-1 p-1 rounded-lg border ${
-          isLight ? 'bg-slate-100 border-slate-300' : 'bg-slate-800/60 border-slate-800'
-        }`}>
+        <div className={`h-4 w-px mx-1 ${isLight ? 'bg-slate-200' : 'bg-zinc-800'}`} />
+
+        <div className="flex items-center space-x-0.5">
           <button
             onClick={onExport}
-            title="Export Workflow JSON"
-            className={`p-1 rounded transition ${
-              isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200' : 'text-slate-400 hover:text-white hover:bg-slate-700'
-            }`}
+            title="Export JSON"
+            className={`p-1.5 rounded-md transition ${iconBtn}`}
           >
-            <Download size={15} />
+            <Download size={14} />
           </button>
           <label
-            title="Import Workflow JSON"
-            className={`p-1 rounded transition cursor-pointer ${
-              isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200' : 'text-slate-400 hover:text-white hover:bg-slate-700'
-            }`}
+            title="Import JSON"
+            className={`p-1.5 rounded-md transition cursor-pointer ${iconBtn}`}
           >
-            <Upload size={15} />
+            <Upload size={14} />
             <input type="file" accept=".json" onChange={onImport} className="hidden" />
           </label>
+          <button
+            onClick={onClear}
+            title="Clear Canvas"
+            className={`p-1.5 rounded-md transition ${iconBtn} hover:!text-rose-500`}
+          >
+            <Trash2 size={14} />
+          </button>
+          <button
+            onClick={toggle}
+            title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+            className={`p-1.5 rounded-md transition ${iconBtn}`}
+          >
+            {isLight ? <Moon size={14} /> : <Sun size={14} />}
+          </button>
         </div>
 
-        {/* Clear */}
-        <button
-          onClick={onClear}
-          title="Clear canvas"
-          className="p-2 text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg border border-transparent hover:border-rose-500/20 transition"
-        >
-          <Trash2 size={16} />
-        </button>
+        <div className={`h-4 w-px mx-1 ${isLight ? 'bg-slate-200' : 'bg-zinc-800'}`} />
 
-        {/* Save */}
         <button
           onClick={onSave}
-          className={`flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg border transition shadow ${
-            isLight
-              ? 'text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-100 border-slate-300'
-              : 'text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 border-slate-700'
-          }`}
+          className={`flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition ${btnSecondary}`}
         >
-          <Save size={14} />
+          <Save size={13} />
           <span>Save</span>
         </button>
 
-        {/* Run / Stop Button */}
         {isRunning ? (
           <button
             onClick={onStop}
-            className="flex items-center space-x-2 px-4 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg shadow-lg shadow-rose-600/30 transition animate-pulse"
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-md shadow-sm transition"
           >
-            <Square size={14} fill="currentColor" />
-            <span>Stop Execution</span>
+            <Square size={12} fill="currentColor" />
+            <span>Stop</span>
           </button>
         ) : (
           <button
             onClick={onRun}
-            className="flex items-center space-x-2 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-lg shadow-lg shadow-indigo-600/30 transition"
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-md shadow-sm transition"
           >
-            <Play size={14} fill="currentColor" />
-            <span>Run Multi-Agent</span>
+            <Play size={12} fill="currentColor" />
+            <span>Run</span>
           </button>
         )}
       </div>

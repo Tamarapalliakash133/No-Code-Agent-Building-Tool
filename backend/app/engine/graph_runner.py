@@ -1,6 +1,7 @@
 import asyncio
 import time
 import json
+import re
 from typing import Dict, Any, List, AsyncGenerator
 from .llm_provider import LLMProvider
 from .tools import tool_registry
@@ -26,7 +27,7 @@ class GraphRunner:
         self.node_outputs: Dict[str, Any] = {}
         self.execution_history: List[Dict[str, Any]] = []
         # Shared multi-agent memory store
-        self.memory_store: Dict[str, List[str]] = {
+        self.memory_store: Dict[str, Any] = {
             "buffer": [],
             "summary": [],
             "vector": [],
@@ -311,12 +312,25 @@ class GraphRunner:
                     model_name = node_data.get("model", "gemini-2.5-flash")
                     temperature = float(node_data.get("temperature", 0.7))
                     purpose = node_data.get("purpose", "chat")
-                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+
+                    # Check if dedicated Model or Memory nodes are connected upstream
+                    for src in self.incoming[node_id]:
+                        src_node = self.nodes.get(src, {})
+                        if src_node.get("type") == "model":
+                            m_data = src_node.get("data", {})
+                            model_name = m_data.get("model", model_name)
+                            temperature = float(m_data.get("temperature", temperature))
+
+                    incoming_texts = [
+                        f"[{self.nodes[src].get('data', {}).get('name', self.nodes[src].get('data', {}).get('label', src))}]: {self.node_outputs.get(src, '')}"
+                        for src in self.incoming[node_id]
+                        if src in self.node_outputs and self.nodes.get(src, {}).get("type") != "model"
+                    ]
                     current_input = "\n\n".join(incoming_texts) if incoming_texts else self.input_prompt
                     llm_turn = await self.llm.generate_agent_turn(
                         agent_name=node_data.get("name", "LLM Core"),
                         role=f"LLM Reasoning Engine ({purpose})",
-                        system_prompt="Process the upstream prompt and tool context accurately.",
+                        system_prompt="Process the upstream prompt, memory, and tool context accurately.",
                         model_name=model_name,
                         user_input=current_input,
                         context_history=self.execution_history,
@@ -357,6 +371,114 @@ class GraphRunner:
                         wait_s = min(float(node_data.get("delay_sec", 1)), 10.0)
                         await asyncio.sleep(wait_s)
                     output_content = merged
+
+                elif node_type == "question":
+                    q_text = node_data.get("question", "Analyze the provided context and answer clearly.")
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    if incoming_texts:
+                        output_content = f"Question: {q_text}\n\nContext:\n" + "\n\n".join(incoming_texts)
+                    else:
+                        output_content = q_text
+
+                elif node_type == "output_parser":
+                    parser_type = node_data.get("parser_type", "json")
+                    schema_or_pattern = node_data.get("schema_or_pattern", "").strip()
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    raw = "\n\n".join(incoming_texts) if incoming_texts else ""
+
+                    if parser_type == "json":
+                        match = re.search(r"\{[\s\S]*\}|\[[\s\S]*\]", raw)
+                        if match:
+                            try:
+                                parsed = json.loads(match.group(0))
+                                output_content = json.dumps(parsed, indent=2)
+                            except Exception:
+                                output_content = json.dumps({"parsed_text": raw}, indent=2)
+                        else:
+                            output_content = json.dumps({"parsed_text": raw}, indent=2)
+                    elif parser_type == "list":
+                        items = [line.lstrip("-*•0123456789. ").strip() for line in raw.splitlines() if line.strip()]
+                        output_content = json.dumps(items, indent=2)
+                    elif parser_type == "markdown":
+                        blocks = re.findall(r"```(?:\w+)?\n([\s\S]*?)```", raw)
+                        output_content = "\n\n---\n\n".join(blocks) if blocks else raw
+                    elif parser_type == "regex" and schema_or_pattern:
+                        matches = re.findall(schema_or_pattern, raw)
+                        output_content = json.dumps({"matches": matches}, indent=2)
+                    elif parser_type == "schema":
+                        fields = [f.strip() for f in schema_or_pattern.split(",") if f.strip()] if schema_or_pattern else ["result"]
+                        structured = {f: (raw if idx == 0 else "") for idx, f in enumerate(fields)}
+                        output_content = json.dumps(structured, indent=2)
+                    else:
+                        output_content = raw
+
+                elif node_type == "condition":
+                    condition_expr = node_data.get("condition", "true")
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    context_val = incoming_texts[0] if incoming_texts else ""
+                    result_bool = any(kw in context_val.lower() for kw in ["true", "yes", "1", "pass", "success"])
+                    branch = "true" if result_bool else "false"
+                    output_content = json.dumps({"condition": condition_expr, "branch": branch, "context": context_val[:200]})
+
+                elif node_type == "delay":
+                    delay_sec = float(node_data.get("delay", 1))
+                    unit = node_data.get("unit", "seconds")
+                    if unit == "minutes":
+                        delay_sec *= 60
+                    elif unit == "hours":
+                        delay_sec *= 3600
+                    delay_sec = min(delay_sec, 30)
+                    await asyncio.sleep(delay_sec)
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    output_content = incoming_texts[0] if incoming_texts else ""
+
+                elif node_type == "note":
+                    output_content = node_data.get("text", "")
+
+                elif node_type == "webhook":
+                    output_content = json.dumps({"webhook_path": node_data.get("path", ""), "method": node_data.get("method", "POST"), "status": "triggered"})
+
+                elif node_type == "email":
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    body = node_data.get("body") or ("\n\n".join(incoming_texts) if incoming_texts else "")
+                    output_content = json.dumps({"email_sent": True, "to": node_data.get("to", ""), "subject": node_data.get("subject", "AI Agent Report"), "provider": node_data.get("provider", "SMTP"), "body_preview": body[:200]})
+
+                elif node_type == "data_store":
+                    key = node_data.get("key", "default_key")
+                    op_mode = node_data.get("mode", "write")
+                    if op_mode == "write":
+                        incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                        value = node_data.get("value") or (incoming_texts[0] if incoming_texts else "")
+                        self.memory_store[key] = value
+                        output_content = json.dumps({"operation": "write", "key": key, "stored": True})
+                    elif op_mode == "read":
+                        value = self.memory_store.get(key, "")
+                        output_content = str(value) if value else json.dumps({"operation": "read", "key": key, "value": None})
+                    else:
+                        self.memory_store.pop(key, None)
+                        output_content = json.dumps({"operation": "delete", "key": key})
+
+                elif node_type == "knowledge_base":
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    query = incoming_texts[0] if incoming_texts else "general query"
+                    top_k = node_data.get("top_k", 5)
+                    backend = node_data.get("backend", "Chroma DB")
+                    output_content = f"[RAG: {backend}] Retrieved {top_k} relevant chunks for query: '{query[:100]}'\n\n(Connect a real vector DB to get live results.)"
+
+                elif node_type == "document_qa":
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    question = incoming_texts[0] if incoming_texts else "What is in this document?"
+                    filename = node_data.get("filename") or "document"
+                    fmt = node_data.get("format", "PDF")
+                    output_content = f"[Document Q&A: {filename} ({fmt})]\nQ: {question}\nA: (Upload a real document to enable embedding-based Q&A retrieval.)"
+
+                elif node_type == "translation":
+                    incoming_texts = [str(self.node_outputs[src]) for src in self.incoming[node_id] if src in self.node_outputs]
+                    text = "\n\n".join(incoming_texts) if incoming_texts else ""
+                    src_lang = node_data.get("source_lang", "Auto")
+                    tgt_lang = node_data.get("target_lang", "Spanish")
+                    prompt = f"Translate the following text from {src_lang} to {tgt_lang}. Only output the translated text.\n\n{text}"
+                    output_content = await self.llm.generate(prompt, model=node_data.get("model", "builtin-sim"), temperature=0.3)
 
                 else:
                     output_content = f"Node {node_id} processed."

@@ -15,8 +15,13 @@ export default function LLMCoreNode({ id, data, selected }) {
       badgeText={data.purpose || 'chat'}
       hasInput={true}
       hasOutput={true}
-      inputLabel="Prompt + Tool Data"
+      inputLabel="Prompt + Data"
       outputLabel="LLM Response"
+      extraInputs={[
+        { id: 'model', label: 'Model', handleClass: '!bg-sky-500', dotClass: 'bg-sky-500' },
+        { id: 'memory', label: 'Memory', handleClass: '!bg-pink-500', dotClass: 'bg-pink-500' },
+        { id: 'tools', label: 'Tools', handleClass: '!bg-amber-500', dotClass: 'bg-amber-500' },
+      ]}
     >
       <div className="space-y-1.5 text-[11px]">
         <div

@@ -44,7 +44,7 @@ const AVAILABLE_TOOLS = [
   { id: 'text_summarizer', name: 'Insight Synthesizer', desc: 'Condenses verbose texts into structured bullet points' }
 ];
 
-export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode }) {
+export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode, onDeleteNode }) {
   if (!isOpen || !node) return null;
 
   const data = node.data || {};
@@ -78,6 +78,11 @@ export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode })
   const [flowMode, setFlowMode] = useState(data.mode || 'parallel');
   const [flowParam, setFlowParam] = useState(data.param || '');
   const [delaySec, setDelaySec] = useState(data.delay_sec ?? 1);
+  const [questionText, setQuestionText] = useState(data.question || '');
+  const [parserType, setParserType] = useState(data.parser_type || 'json');
+  const [schemaOrPattern, setSchemaOrPattern] = useState(data.schema_or_pattern || '');
+  // Generic local data bag for newer node types (condition, delay, note, webhook, email, data_store, knowledge_base, document_qa, translation)
+  const [localData, setLocalData] = useState({ ...data });
 
   useEffect(() => {
     setName(data.name || data.label || '');
@@ -110,6 +115,10 @@ export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode })
     setFlowMode(data.mode || 'parallel');
     setFlowParam(data.param || '');
     setDelaySec(data.delay_sec ?? 1);
+    setQuestionText(data.question || '');
+    setParserType(data.parser_type || 'json');
+    setSchemaOrPattern(data.schema_or_pattern || '');
+    setLocalData({ ...data });
   }, [node]);
 
   const toggleTool = (id) => {
@@ -140,7 +149,6 @@ export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode })
       tool_id: toolId,
       instructions,
       policy,
-      mode,
       purpose,
       template,
       transform,
@@ -153,7 +161,12 @@ export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode })
       on_violation: onViolation,
       mode: node.type === 'flow_control' ? flowMode : mode,
       param: flowParam,
-      delay_sec: parseFloat(delaySec) || 1
+      delay_sec: parseFloat(delaySec) || 1,
+      question: questionText,
+      parser_type: parserType,
+      schema_or_pattern: schemaOrPattern,
+      // New node types — merge localData fields
+      ...(['condition','delay','note','webhook','email','data_store','knowledge_base','document_qa','translation'].includes(node.type) ? localData : {})
     };
     onUpdateNode(node.id, updatedData);
     onClose();
@@ -496,6 +509,50 @@ export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode })
             </div>
           )}
 
+          {/* Question Node */}
+          {node.type === 'question' && (
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Question to Ask the LLM</label>
+              <textarea
+                rows={4}
+                value={questionText}
+                onChange={(e) => setQuestionText(e.target.value)}
+                placeholder="Write the exact question you want the LLM to answer..."
+                className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-lg p-2.5 text-white outline-none resize-none"
+              />
+            </div>
+          )}
+
+          {/* Output Parser Node */}
+          {node.type === 'output_parser' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Parser Type</label>
+                <select
+                  value={parserType}
+                  onChange={(e) => setParserType(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option value="json">JSON Output Parser</option>
+                  <option value="list">List / Array Parser</option>
+                  <option value="markdown">Code / Markdown Block Extractor</option>
+                  <option value="regex">Regex Pattern Parser</option>
+                  <option value="schema">Structured Schema Parser</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Schema Fields or Regex Pattern (optional)</label>
+                <textarea
+                  rows={3}
+                  value={schemaOrPattern}
+                  onChange={(e) => setSchemaOrPattern(e.target.value)}
+                  placeholder="e.g. summary, key_points, score  OR  regex pattern like (\d+)"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-lg p-2.5 text-white outline-none resize-none font-mono"
+                />
+              </div>
+            </div>
+          )}
+
           {/* Prompt Template Node */}
           {node.type === 'prompt' && (
             <div>
@@ -580,6 +637,320 @@ export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode })
             </div>
           )}
 
+          {/* Condition / If-Else Node */}
+          {node.type === 'condition' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Branch Condition</label>
+                <input
+                  type="text"
+                  value={localData.condition || ''}
+                  onChange={(e) => setLocalData(d => ({ ...d, condition: e.target.value }))}
+                  placeholder="e.g. score >= 80 or value == 'yes'"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-yellow-500 rounded-lg px-3 py-2 text-white outline-none font-mono"
+                />
+                <p className="text-xs text-slate-500 mt-1">Use simple comparison expressions. TRUE and FALSE handles appear on the node.</p>
+              </div>
+            </div>
+          )}
+
+          {/* Delay Node */}
+          {node.type === 'delay' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Wait Duration</label>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    value={localData.delay || 2}
+                    onChange={(e) => setLocalData(d => ({ ...d, delay: parseInt(e.target.value) || 1 }))}
+                    className="w-24 bg-slate-950 border border-slate-800 focus:border-orange-500 rounded-lg px-3 py-2 text-white outline-none font-mono"
+                  />
+                  <select
+                    value={localData.unit || 'seconds'}
+                    onChange={(e) => setLocalData(d => ({ ...d, unit: e.target.value }))}
+                    className="flex-1 bg-slate-950 border border-slate-800 focus:border-orange-500 rounded-lg px-3 py-2 text-white outline-none"
+                  >
+                    <option value="seconds">Seconds</option>
+                    <option value="minutes">Minutes</option>
+                    <option value="hours">Hours</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Note Node */}
+          {node.type === 'note' && (
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Note Text</label>
+              <textarea
+                rows={5}
+                value={localData.text || ''}
+                onChange={(e) => setLocalData(d => ({ ...d, text: e.target.value }))}
+                placeholder="Write a note or comment visible on the canvas…"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-lime-500 rounded-lg px-3 py-2 text-white outline-none resize-none font-mono text-sm"
+              />
+            </div>
+          )}
+
+          {/* Webhook Node */}
+          {node.type === 'webhook' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Webhook Path</label>
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500 text-xs font-mono shrink-0">/webhook/</span>
+                  <input
+                    type="text"
+                    value={localData.path || ''}
+                    onChange={(e) => setLocalData(d => ({ ...d, path: e.target.value }))}
+                    placeholder="my-workflow"
+                    className="flex-1 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-3 py-2 text-white outline-none font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">HTTP Method</label>
+                <select
+                  value={localData.method || 'POST'}
+                  onChange={(e) => setLocalData(d => ({ ...d, method: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>POST</option>
+                  <option>GET</option>
+                  <option>PUT</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Authentication</label>
+                <select
+                  value={localData.auth || 'Bearer Token'}
+                  onChange={(e) => setLocalData(d => ({ ...d, auth: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>Bearer Token</option>
+                  <option>API Key Header</option>
+                  <option>None</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Email Node */}
+          {node.type === 'email' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">To (Recipient)</label>
+                <input
+                  type="email"
+                  value={localData.to || ''}
+                  onChange={(e) => setLocalData(d => ({ ...d, to: e.target.value }))}
+                  placeholder="recipient@example.com"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-white outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Subject</label>
+                <input
+                  type="text"
+                  value={localData.subject || ''}
+                  onChange={(e) => setLocalData(d => ({ ...d, subject: e.target.value }))}
+                  placeholder="AI Agent Report"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-white outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Email Provider</label>
+                <select
+                  value={localData.provider || 'SMTP'}
+                  onChange={(e) => setLocalData(d => ({ ...d, provider: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>SMTP</option>
+                  <option>SendGrid</option>
+                  <option>Mailgun</option>
+                  <option>Resend</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Body (or leave empty to use incoming data)</label>
+                <textarea
+                  rows={3}
+                  value={localData.body || ''}
+                  onChange={(e) => setLocalData(d => ({ ...d, body: e.target.value }))}
+                  placeholder="Leave empty to forward the upstream node's output as the email body…"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-3 py-2 text-white outline-none resize-none text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Data Store Node */}
+          {node.type === 'data_store' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Operation Mode</label>
+                <div className="flex gap-2">
+                  {['write', 'read', 'delete'].map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => setLocalData(d => ({ ...d, mode: m }))}
+                      className={`flex-1 py-2 rounded-lg text-xs font-bold uppercase border transition ${
+                        localData.mode === m
+                          ? 'bg-violet-600 border-violet-500 text-white'
+                          : 'border-slate-700 text-slate-400 hover:border-slate-600'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Key Name</label>
+                <input
+                  type="text"
+                  value={localData.key || ''}
+                  onChange={(e) => setLocalData(d => ({ ...d, key: e.target.value }))}
+                  placeholder="my_variable"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-lg px-3 py-2 text-white outline-none font-mono"
+                />
+              </div>
+              {localData.mode === 'write' && (
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Static Value (optional)</label>
+                  <input
+                    type="text"
+                    value={localData.value || ''}
+                    onChange={(e) => setLocalData(d => ({ ...d, value: e.target.value }))}
+                    placeholder="Leave empty to use incoming node output"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-lg px-3 py-2 text-white outline-none font-mono"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Knowledge Base Node */}
+          {node.type === 'knowledge_base' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Vector DB Backend</label>
+                <select
+                  value={localData.backend || 'Chroma DB'}
+                  onChange={(e) => setLocalData(d => ({ ...d, backend: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>Chroma DB</option>
+                  <option>Pinecone</option>
+                  <option>Weaviate</option>
+                  <option>FAISS</option>
+                  <option>Qdrant</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Top-K Retrieval</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={localData.top_k || 5}
+                  onChange={(e) => setLocalData(d => ({ ...d, top_k: parseInt(e.target.value) || 5 }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-lg px-3 py-2 text-white outline-none font-mono"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Document Q&A Node */}
+          {node.type === 'document_qa' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Document Filename</label>
+                <input
+                  type="text"
+                  value={localData.filename || ''}
+                  onChange={(e) => setLocalData(d => ({ ...d, filename: e.target.value }))}
+                  placeholder="report.pdf"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-lg px-3 py-2 text-white outline-none font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Document Format</label>
+                <select
+                  value={localData.format || 'PDF'}
+                  onChange={(e) => setLocalData(d => ({ ...d, format: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>PDF</option>
+                  <option>TXT</option>
+                  <option>DOCX</option>
+                  <option>CSV</option>
+                  <option>Markdown</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Search Mode</label>
+                <select
+                  value={localData.mode || 'Embedding Search'}
+                  onChange={(e) => setLocalData(d => ({ ...d, mode: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>Embedding Search</option>
+                  <option>Full Text</option>
+                  <option>Hybrid</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Translation Node */}
+          {node.type === 'translation' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Source Language</label>
+                <select
+                  value={localData.source_lang || 'Auto'}
+                  onChange={(e) => setLocalData(d => ({ ...d, source_lang: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-pink-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>Auto</option>
+                  <option>English</option>
+                  <option>Spanish</option>
+                  <option>French</option>
+                  <option>German</option>
+                  <option>Japanese</option>
+                  <option>Chinese</option>
+                  <option>Hindi</option>
+                  <option>Arabic</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Target Language</label>
+                <select
+                  value={localData.target_lang || 'Spanish'}
+                  onChange={(e) => setLocalData(d => ({ ...d, target_lang: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-pink-500 rounded-lg px-3 py-2 text-white outline-none"
+                >
+                  <option>Spanish</option>
+                  <option>French</option>
+                  <option>German</option>
+                  <option>Japanese</option>
+                  <option>Chinese</option>
+                  <option>Hindi</option>
+                  <option>Arabic</option>
+                  <option>Portuguese</option>
+                  <option>Russian</option>
+                  <option>Korean</option>
+                  <option>Italian</option>
+                  <option>Dutch</option>
+                </select>
+              </div>
+            </div>
+          )}
+
           {/* Temperature Slider */}
           {(node.type === 'agent' || node.type === 'model' || node.type === 'llm_core') && (
             <div>
@@ -636,19 +1007,30 @@ export default function NodeConfigModal({ node, isOpen, onClose, onUpdateNode })
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-800 flex justify-end space-x-2 bg-slate-950/50">
+        <div className="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-950/50">
           <button
-            onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition"
+            onClick={() => {
+              if (onDeleteNode) onDeleteNode(node.id);
+              onClose();
+            }}
+            className="px-3 py-1.5 text-xs font-semibold text-rose-400 hover:text-white hover:bg-rose-600/80 border border-rose-500/30 rounded-lg transition"
           >
-            Cancel
+            Delete Node
           </button>
-          <button
-            onClick={handleSave}
-            className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-md transition"
-          >
-            Apply Changes
-          </button>
+          <div className="flex space-x-2">
+            <button
+              onClick={onClose}
+              className="px-4 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-md transition"
+            >
+              Apply Changes
+            </button>
+          </div>
         </div>
       </div>
     </div>

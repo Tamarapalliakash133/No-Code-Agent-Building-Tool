@@ -27,7 +27,7 @@ export default function App() {
   const [isConfigOpen, setIsConfigOpen]   = useState(false);
   const [isTemplateOpen, setIsTemplateOpen] = useState(false);
   const [isApiKeyOpen, setIsApiKeyOpen]   = useState(false);
-  const [isConsoleOpen, setIsConsoleOpen] = useState(true);
+  const [isConsoleOpen, setIsConsoleOpen] = useState(false);
 
   // Execution state
   const [inputPrompt, setInputPrompt]     = useState('Analyze latest breakthroughs in autonomous multi-agent systems and benchmark efficiency.');
@@ -43,15 +43,15 @@ export default function App() {
     catch { return {}; }
   });
 
-  // Pending node‑data update requested from the config modal
+  // Pending node‑data update / delete requested from the config modal
   const [pendingNodeUpdate, setPendingNodeUpdate] = useState(null);
+  const [pendingNodeDelete, setPendingNodeDelete] = useState(null);
 
-  // Load templates on mount
+  // Load templates list on mount (start with a clean empty canvas)
   useEffect(() => {
     fetchTemplates()
       .then(tpls => {
-        setTemplates(tpls);
-        if (tpls?.length > 0) loadTemplate(tpls[0]);
+        setTemplates(tpls || []);
       })
       .catch(err => console.error('Template fetch error:', err));
   }, []);
@@ -213,6 +213,9 @@ export default function App() {
             onNodeClick={(_, node) => { setSelectedNode(node); setIsConfigOpen(true); }}
             pendingNodeUpdate={pendingNodeUpdate}
             onPendingApplied={() => setPendingNodeUpdate(null)}
+            pendingNodeDelete={pendingNodeDelete}
+            onPendingDeleteApplied={() => setPendingNodeDelete(null)}
+            onOpenTemplates={() => setIsTemplateOpen(true)}
             runningNodeId={runningNodeId}
             completedNodes={completedNodes}
             errorNodes={errorNodes}
@@ -236,6 +239,7 @@ export default function App() {
         isOpen={isConfigOpen}
         onClose={() => setIsConfigOpen(false)}
         onUpdateNode={handleUpdateNode}
+        onDeleteNode={(nodeId) => setPendingNodeDelete(nodeId)}
       />
 
       <ApiKeyModal

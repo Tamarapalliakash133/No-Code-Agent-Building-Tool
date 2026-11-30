@@ -39,14 +39,14 @@ export default function ExecutionConsole({
   return (
     <div
       style={{ background: 'var(--console-bg)', borderColor: 'var(--sidebar-border)' }}
-      className={`border-t backdrop-blur-md transition-all duration-300 flex flex-col z-20 ${
-        isOpen ? 'h-80' : 'h-12'
+      className={`border-t transition-all duration-200 flex flex-col z-20 ${
+        isOpen ? 'h-64' : 'h-10'
       }`}
     >
       {/* Console Header Bar */}
       <div
         style={{ borderColor: 'var(--sidebar-border)' }}
-        className="h-12 px-4 flex items-center justify-between border-b select-none"
+        className="h-10 px-4 flex items-center justify-between border-b select-none shrink-0"
       >
         <div className="flex items-center space-x-4">
           <button

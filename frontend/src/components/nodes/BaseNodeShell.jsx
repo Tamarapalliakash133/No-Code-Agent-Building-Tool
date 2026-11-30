@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { Handle, Position, useReactFlow } from '@xyflow/react';
-import { Trash2, CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { Trash2, CheckCircle2, AlertCircle, Loader2, ArrowRight, Pencil } from 'lucide-react';
+
+export const NodeActionContext = createContext({
+  onEditNode: () => {},
+});
 
 const COLOR_THEMES = {
   blue:    { bar: 'from-blue-500 to-cyan-400',     border: 'border-blue-500/40',    ring: 'ring-blue-500/40',    handle: '!bg-blue-500',    badge: 'text-blue-600 dark:text-blue-400',       iconBg: 'bg-blue-500/15 border-blue-500/30 text-blue-600 dark:text-blue-400' },
@@ -32,14 +36,25 @@ export default function BaseNodeShell({
   hasOutput = true,
   inputLabel = 'Input',
   outputLabel = 'Output',
+  extraInputs = [],
   children
 }) {
   const { deleteElements } = useReactFlow();
+  const { onEditNode } = useContext(NodeActionContext);
   const theme = COLOR_THEMES[color] || COLOR_THEMES.indigo;
+
+  const stop = (e) => {
+    e.stopPropagation();
+  };
 
   const handleDelete = (e) => {
     e.stopPropagation();
     deleteElements({ nodes: [{ id }] });
+  };
+
+  const handleEdit = (e) => {
+    e.stopPropagation();
+    onEditNode(id);
   };
 
   let containerBorder = '';
@@ -60,20 +75,37 @@ export default function BaseNodeShell({
         borderColor: 'var(--node-border)',
         color: 'var(--node-text)',
       }}
-      className={`group relative w-[290px] rounded-xl border backdrop-blur-md shadow-xl transition-all duration-200 overflow-visible ${containerBorder}`}
+      className={`group relative w-[276px] rounded-lg border shadow-sm hover:shadow-md transition-all duration-150 overflow-visible ${containerBorder}`}
     >
-      {/* Top Colored Accent Strip */}
-      <div className={`h-1.5 w-full rounded-t-xl bg-gradient-to-r ${theme.bar}`} />
+      {/* Subtle Top Colored Accent Bar */}
+      <div className={`h-[3px] w-full rounded-t-lg bg-gradient-to-r ${theme.bar}`} />
 
-      {/* Input Handle */}
+      {/* Primary Input Handle */}
       {hasInput && (
         <Handle
           type="target"
           position={Position.Left}
           id="input"
+          style={extraInputs.length > 0 ? { top: '34%' } : undefined}
           className={`!w-3.5 !h-3.5 ${theme.handle} !border-2 !border-white dark:!border-slate-950 !-left-[7px] transition-transform hover:scale-125`}
         />
       )}
+
+      {/* Optional Dedicated Multi-Port Input Handles (Prompt, Model, Memory, Tools) */}
+      {extraInputs.map((port, idx) => {
+        const topPct = 48 + idx * 14;
+        return (
+          <div key={port.id}>
+            <Handle
+              type="target"
+              position={Position.Left}
+              id={port.id}
+              style={{ top: `${topPct}%` }}
+              className={`!w-3 !h-3 ${port.handleClass || '!bg-slate-400'} !border-2 !border-white dark:!border-slate-950 !-left-[6px] transition-transform hover:scale-125`}
+            />
+          </div>
+        );
+      })}
 
       <div className="p-3.5">
         {/* Header */}
@@ -108,23 +140,40 @@ export default function BaseNodeShell({
             </div>
           </div>
 
-          {/* Right Status + Delete Action */}
-          <div className="flex items-center gap-1 shrink-0">
+          {/* Right Status + Always-Clickable Edit & Delete Actions */}
+          <div className="flex items-center gap-0.5 shrink-0 nodrag nopan">
             {status === 'running' && (
-              <span className={`flex items-center text-[10px] font-semibold ${theme.badge}`}>
+              <span className={`flex items-center text-[10px] font-semibold mr-1 ${theme.badge}`}>
                 <Loader2 size={13} className="animate-spin" />
               </span>
             )}
             {status === 'completed' && (
-              <CheckCircle2 size={14} className="text-emerald-500" />
+              <CheckCircle2 size={14} className="text-emerald-500 mr-1" />
             )}
             {status === 'error' && (
-              <AlertCircle size={14} className="text-rose-500" />
+              <AlertCircle size={14} className="text-rose-500 mr-1" />
             )}
             <button
+              type="button"
+              onMouseDown={stop}
+              onPointerDown={stop}
+              onClick={handleEdit}
+              title="Configure node"
+              className={`nodrag nopan p-1 rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-500/15 transition ${
+                selected ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
+              }`}
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={stop}
+              onPointerDown={stop}
               onClick={handleDelete}
               title="Delete node"
-              className="nodrag opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/15 transition"
+              className={`nodrag nopan p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/15 transition ${
+                selected ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
+              }`}
             >
               <Trash2 size={13} />
             </button>
@@ -134,12 +183,31 @@ export default function BaseNodeShell({
         {/* Body */}
         <div className="mt-2.5">{children}</div>
 
+        {/* Multi-Port Legend when extraInputs exist */}
+        {extraInputs.length > 0 && (
+          <div
+            style={{ borderColor: 'var(--node-header-border)' }}
+            className="mt-2.5 pt-2 border-t flex flex-wrap gap-1.5"
+          >
+            {extraInputs.map((port) => (
+              <span
+                key={port.id}
+                style={{ background: 'var(--node-elevated)', borderColor: 'var(--node-border)', color: 'var(--node-muted)' }}
+                className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border"
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${port.dotClass || 'bg-slate-400'}`} />
+                {port.label}
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* Clear I/O Port Footer */}
         <div
           style={{ borderColor: 'var(--node-header-border)', color: 'var(--node-muted)' }}
-          className="mt-3 pt-2 border-t flex items-center justify-between text-[9px] font-semibold tracking-wide"
+          className="mt-2.5 pt-2 border-t flex items-center justify-between text-[9px] font-semibold tracking-wide"
         >
-          <span className="flex items-center gap-1 truncate max-w-[125px]">
+          <span className="flex items-center gap-1 truncate max-w-[130px]">
             {hasInput ? (
               <>
                 <span className={`w-1.5 h-1.5 rounded-full ${theme.handle.replace('!bg-', 'bg-')}`} />
@@ -150,11 +218,7 @@ export default function BaseNodeShell({
             )}
           </span>
 
-          <span className="opacity-0 group-hover:opacity-75 text-[8px] uppercase tracking-wider transition">
-            2× click edit
-          </span>
-
-          <span className="flex items-center gap-1 truncate max-w-[125px]">
+          <span className="flex items-center gap-1 truncate max-w-[130px]">
             {hasOutput ? (
               <>
                 <span>OUT: {outputLabel}</span>
