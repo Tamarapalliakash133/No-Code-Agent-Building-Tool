@@ -16,4 +16,4 @@ echo  Open your browser at: http://127.0.0.1:8000
 echo  API docs:             http://127.0.0.1:8000/docs
 echo.
 cd backend
-python run.py
+python main.py

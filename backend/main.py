@@ -1,10 +1,10 @@
-import uvicorn
 import os
 import subprocess
-import sys
+import uvicorn
+from app.main import app  # Expose FastAPI app for `uvicorn main:app`
 
 if __name__ == "__main__":
-    # Auto-build frontend if dist is missing or stale
+    # Auto-build frontend if dist is missing
     _HERE = os.path.dirname(os.path.abspath(__file__))
     _FRONTEND = os.path.join(os.path.dirname(_HERE), "frontend")
     _DIST = os.path.join(_FRONTEND, "dist", "index.html")
@@ -24,4 +24,4 @@ if __name__ == "__main__":
         print(f"[AgentFlow] ✅ Frontend dist found at {_DIST}")
 
     print("[AgentFlow] 🚀 Starting server → open http://127.0.0.1:8000 in your browser")
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
