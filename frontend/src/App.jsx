@@ -8,10 +8,16 @@ import ExecutionConsole from './components/panels/ExecutionConsole';
 import NodeConfigModal from './components/modals/NodeConfigModal';
 import ApiKeyModal from './components/modals/ApiKeyModal';
 import TemplateModal from './components/modals/TemplateModal';
+import DeployModal from './components/modals/DeployModal';
+import LiveAgentView from './components/LiveAgentView';
 
 import { fetchTemplates, saveWorkflow, streamWorkflowExecution } from './api/client';
 
 export default function App() {
+  const liveMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/live\/([^/]+)\/?$/) : null;
+  if (liveMatch) {
+    return <LiveAgentView workflowId={liveMatch[1]} />;
+  }
   const [workflowId, setWorkflowId]       = useState(null);
   const [workflowName, setWorkflowName]   = useState('Multi-Agent Research & Execution');
 
@@ -27,6 +33,7 @@ export default function App() {
   const [isConfigOpen, setIsConfigOpen]   = useState(false);
   const [isTemplateOpen, setIsTemplateOpen] = useState(false);
   const [isApiKeyOpen, setIsApiKeyOpen]   = useState(false);
+  const [isDeployOpen, setIsDeployOpen]   = useState(false);
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
 
   // Execution state
@@ -84,6 +91,24 @@ export default function App() {
       setWorkflowId(res.id);
       alert('Workflow saved!');
     } catch (e) { alert(`Save failed: ${e.message}`); }
+  };
+
+  const handleOpenDeploy = async () => {
+    if (!liveGraph.nodes?.length) {
+      alert('Canvas is empty. Add nodes or load a template before going live.');
+      return;
+    }
+    try {
+      const res = await saveWorkflow(workflowId, {
+        name: workflowName,
+        description: 'Multi-agent visual workflow',
+        graph_data: liveGraph
+      });
+      setWorkflowId(res.id);
+      setIsDeployOpen(true);
+    } catch (e) {
+      alert(`Could not publish workflow: ${e.message}`);
+    }
   };
 
   const handleClear = () => {
@@ -196,6 +221,7 @@ export default function App() {
         onClear={handleClear}
         onOpenTemplates={() => setIsTemplateOpen(true)}
         onOpenApiKeys={() => setIsApiKeyOpen(true)}
+        onOpenDeploy={handleOpenDeploy}
         onExport={handleExport}
         onImport={handleImport}
       />
@@ -254,6 +280,13 @@ export default function App() {
         onClose={() => setIsTemplateOpen(false)}
         templates={templates}
         onSelectTemplate={(tpl) => { loadTemplate(tpl); setIsTemplateOpen(false); }}
+      />
+
+      <DeployModal
+        isOpen={isDeployOpen}
+        onClose={() => setIsDeployOpen(false)}
+        workflowId={workflowId}
+        workflowName={workflowName}
       />
     </div>
   );

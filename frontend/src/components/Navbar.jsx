@@ -10,7 +10,8 @@ import {
   Download,
   Upload,
   Sun,
-  Moon
+  Moon,
+  Rocket
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
@@ -24,6 +25,7 @@ export default function Navbar({
   onClear,
   onOpenTemplates,
   onOpenApiKeys,
+  onOpenDeploy,
   onExport,
   onImport
 }) {
@@ -128,6 +130,15 @@ export default function Navbar({
         >
           <Save size={13} />
           <span>Save</span>
+        </button>
+
+        <button
+          onClick={onOpenDeploy}
+          className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-md shadow-sm transition"
+          title="Publish & get live URL, embed code, and API snippets"
+        >
+          <Rocket size={13} />
+          <span>Go Live</span>
         </button>
 
         {isRunning ? (
