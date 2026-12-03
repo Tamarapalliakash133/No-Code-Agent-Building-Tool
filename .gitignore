@@ -1,21 +1,20 @@
-# Dependencies
 node_modules/
 .pnp
 .pnp.js
 
-# Frontend Build Outputs (Vite / React)
+
 dist/
 dist-ssr/
 frontend/dist/
 frontend/dist-ssr/
 *.local
 
-# Vite & Cache
+
 .vite/
 .eslintcache
 .cache/
 
-# Logs
+
 logs/
 *.log
 npm-debug.log*
@@ -23,17 +22,16 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Environment Variables
+
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
-# Testing / Coverage
+
 coverage/
 
-# Python / FastAPI Backend
 __pycache__/
 *.py[cod]
 *$py.class
@@ -47,7 +45,6 @@ ENV/
 *.sqlite
 *.sqlite3
 
-# Editor & OS
 .vscode/
 .idea/
 .DS_Store
