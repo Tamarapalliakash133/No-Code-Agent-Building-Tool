@@ -13,10 +13,21 @@ import LiveAgentView from './components/LiveAgentView';
 
 import { fetchTemplates, saveWorkflow, streamWorkflowExecution } from './api/client';
 
+function getLiveWorkflowId() {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const queryId = params.get('live');
+  if (queryId) return queryId;
+  const hashMatch = window.location.hash.match(/^#\/live\/([^/?#]+)\/?$/);
+  if (hashMatch) return hashMatch[1];
+  const pathMatch = window.location.pathname.match(/^\/live\/([^/]+)\/?$/);
+  return pathMatch ? pathMatch[1] : null;
+}
+
 export default function App() {
-  const liveMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/live\/([^/]+)\/?$/) : null;
-  if (liveMatch) {
-    return <LiveAgentView workflowId={liveMatch[1]} />;
+  const liveWorkflowId = getLiveWorkflowId();
+  if (liveWorkflowId) {
+    return <LiveAgentView workflowId={liveWorkflowId} />;
   }
   const [workflowId, setWorkflowId]       = useState(null);
   const [workflowName, setWorkflowName]   = useState('Multi-Agent Research & Execution');
@@ -81,6 +92,17 @@ export default function App() {
     setPendingNodeUpdate({ nodeId, data: updatedData });
   }, []);
 
+  const cacheWorkflowLocally = (wf) => {
+    if (!wf?.id) return;
+    try {
+      const cached = JSON.parse(localStorage.getItem('agentflow_saved_workflows') || '{}');
+      cached[wf.id] = wf;
+      localStorage.setItem('agentflow_saved_workflows', JSON.stringify(cached));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
   const handleSave = async () => {
     try {
       const res = await saveWorkflow(workflowId, {
@@ -89,6 +111,7 @@ export default function App() {
         graph_data: liveGraph
       });
       setWorkflowId(res.id);
+      cacheWorkflowLocally(res);
       alert('Workflow saved!');
     } catch (e) { alert(`Save failed: ${e.message}`); }
   };
@@ -105,6 +128,7 @@ export default function App() {
         graph_data: liveGraph
       });
       setWorkflowId(res.id);
+      cacheWorkflowLocally(res);
       setIsDeployOpen(true);
     } catch (e) {
       alert(`Could not publish workflow: ${e.message}`);

@@ -3,11 +3,36 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
-from .database import engine, Base
+from .database import engine, Base, SessionLocal
+from .models import Workflow
+from .templates_data import PRESET_TEMPLATES
 from .routers import workflows, execution, templates
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
+
+
+def _seed_preset_templates():
+    db = SessionLocal()
+    try:
+        existing_ids = {row[0] for row in db.query(Workflow.id).all()}
+        added = False
+        for t in PRESET_TEMPLATES:
+            if t["id"] not in existing_ids:
+                db.add(Workflow(
+                    id=t["id"],
+                    name=t["name"],
+                    description=t["description"],
+                    graph_data=t["graph_data"]
+                ))
+                added = True
+        if added:
+            db.commit()
+    finally:
+        db.close()
+
+
+_seed_preset_templates()
 
 app = FastAPI(
     title="AgentFlow - Multi-Agent Visual Platform API",
@@ -15,18 +40,11 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS
+# CORS — allow any deployed frontend, embedded widget, or API client
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://no-code-agent-building-tool-4.onrender.com",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-    ],
-    allow_origin_regex=r"https://.*\.onrender\.com",
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

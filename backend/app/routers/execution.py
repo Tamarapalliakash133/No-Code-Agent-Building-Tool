@@ -9,8 +9,20 @@ from ..database import get_db, SessionLocal
 from ..models import Workflow, ExecutionRun
 from ..schemas import ExecutionRequest, ExecutionRunResponse
 from ..engine.graph_runner import GraphRunner
+from ..templates_data import PRESET_TEMPLATES
 
 router = APIRouter(prefix="/api/execution", tags=["Execution"])
+
+
+def _resolve_graph_data(workflow_id: str, db: Session):
+    wf = db.query(Workflow).filter(Workflow.id == workflow_id).first()
+    if wf:
+        return wf.graph_data
+    for t in PRESET_TEMPLATES:
+        if t["id"] == workflow_id:
+            return t["graph_data"]
+    return None
+
 
 @router.post("/run")
 async def run_workflow_sync(payload: ExecutionRequest, db: Session = Depends(get_db)):
@@ -19,9 +31,7 @@ async def run_workflow_sync(payload: ExecutionRequest, db: Session = Depends(get
     wf_id = payload.workflow_id or f"temp_{uuid.uuid4().hex[:8]}"
 
     if not graph_data and payload.workflow_id:
-        wf = db.query(Workflow).filter(Workflow.id == payload.workflow_id).first()
-        if wf:
-            graph_data = wf.graph_data
+        graph_data = _resolve_graph_data(payload.workflow_id, db)
 
     if not graph_data:
         raise HTTPException(status_code=400, detail="Graph data or valid workflow_id is required.")
@@ -68,9 +78,7 @@ async def stream_workflow_execution(payload: ExecutionRequest):
     if not graph_data and payload.workflow_id:
         db = SessionLocal()
         try:
-            wf = db.query(Workflow).filter(Workflow.id == payload.workflow_id).first()
-            if wf:
-                graph_data = wf.graph_data
+            graph_data = _resolve_graph_data(payload.workflow_id, db)
         finally:
             db.close()
 

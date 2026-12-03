@@ -12,19 +12,36 @@ export default function LiveAgentView({ workflowId }) {
   const endRef = useRef(null);
 
   useEffect(() => {
+    let cancelled = false;
+    const initWorkflow = (wf) => {
+      if (cancelled) return;
+      setWorkflow(wf);
+      setMessages([
+        {
+          role: 'assistant',
+          content: `Hi! I'm **${wf.name}**. Ask me anything or enter a task below to run this agent live.`
+        }
+      ]);
+    };
+
     fetchWorkflow(workflowId)
-      .then((wf) => {
-        setWorkflow(wf);
-        setMessages([
-          {
-            role: 'assistant',
-            content: `Hi! I'm **${wf.name}**. Ask me anything or enter a task below to run this agent live.`
-          }
-        ]);
-      })
+      .then(initWorkflow)
       .catch((err) => {
-        setLoadError(err.message || 'Could not load this live agent.');
+        try {
+          const cached = JSON.parse(localStorage.getItem('agentflow_saved_workflows') || '{}');
+          if (cached[workflowId]) {
+            initWorkflow(cached[workflowId]);
+            return;
+          }
+        } catch {
+          // Ignore invalid cache
+        }
+        if (!cancelled) {
+          setLoadError(err.message || 'Could not load this live agent.');
+        }
       });
+
+    return () => { cancelled = true; };
   }, [workflowId]);
 
   useEffect(() => {

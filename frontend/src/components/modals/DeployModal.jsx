@@ -9,7 +9,7 @@ export default function DeployModal({ isOpen, onClose, workflowId, workflowName 
   if (!isOpen || !workflowId) return null;
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const liveUrl = `${origin}/live/${workflowId}`;
+  const liveUrl = `${origin}/?live=${encodeURIComponent(workflowId)}`;
   const apiEndpoint = `${API_URL}/api/execution/run`;
   const embedCode = `<iframe\n  src="${liveUrl}"\n  width="100%"\n  height="600"\n  style="border: 1px solid #27272a; border-radius: 12px;"\n  title="${workflowName || 'AgentFlow Live Agent'}"\n></iframe>`;
 
